@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Korzinka - Boshqaruv Tizimi</title>
+    <style>
+        /* --- BARCHA AVVALGI STILLAR BU YERDA QOLADI (O'zgarishsiz) --- */
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; outline: none; }
+        body { margin: 0; background-color: #F4F6F9; display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar { width: 280px; background: white; border-right: 1px solid #E0E0E0; display: flex; flex-direction: column; padding-top: 20px; overflow-y: auto; }
+        .logo { text-align: center; color: #27AE60; font-size: 24px; font-weight: bold; margin-bottom: 30px; margin-top: 5px; display: flex; flex-direction: column; align-items: center; }
+        .menu-wrapper { display: flex; flex-direction: column; gap: 5px; } 
+
+        .menu-item { padding: 15px 25px; cursor: pointer; color: #444; display: flex; justify-content: space-between; align-items: center; transition: 0.3s; font-size: 16px; border-left: 4px solid transparent; }
+        .menu-item:hover { background-color: #F8F9FA; color: #27AE60; }
+        .menu-left { display: flex; gap: 15px; }
+        .arrow-icon { font-size: 12px; transition: 0.3s; }
+        
+        .menu-item.open .arrow-icon { transform: rotate(180deg); }
+        .submenu { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; background-color: #FAFAFA; }
+        
+        .submenu-item { padding: 12px 25px 12px 60px; cursor: pointer; color: #666; display: block; transition: 0.2s; font-size: 14px; text-decoration: none;}
+        .submenu-item:hover { color: #27AE60; background-color: #F0Fdf4; }
+        .submenu-item.active { color: #27AE60; font-weight: 600; background-color: #Eafaf1; border-right: 3px solid #27AE60; }
+
+        /* --- 2. MAIN CONTENT VA JADVAL STILI --- */
+        .main-content { flex: 1; padding: 20px 30px; display: flex; flex-direction: column; position: relative; }
+        .page-section { display: none; flex-direction: column; height: 100%; }
+        .page-section.active-page { display: flex; }
+
+        .toolbar { background: white; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; margin-bottom: 20px; align-items: center; }
+        .toolbar-left { display: flex; gap: 15px; align-items: center; } 
+        .btn-group { display: flex; gap: 10px; }
+        
+        .btn { padding: 10px 18px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 500; transition: 0.2s; }
+        .btn-add { background: #27AE60; color: white; } 
+        .btn-edit { border-color: #27AE60; color: #27AE60; background: white; } 
+        .btn-delete { border-color: #E74C3C; color: #E74C3C; background: white; } 
+        .btn-contact { background: #3498DB; color: white; } 
+        
+        .table-container { background: white; flex: 1; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); overflow: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; background: #fafafa; border-bottom: 2px solid #eee; color: #777; position: sticky; top: 0; }
+        td { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; }
+        tr.selected-row { background-color: #Eafaf1; }
+        tr:hover:not(thead tr) { background-color: #f9f9f9; }
+        
+        /* SAVDO OYNASI MAXSUS STIL */
+        #page-sales { flex-direction: column; }
+        .sales-area { display: flex; flex: 1; gap: 20px; margin-bottom: 15px; }
+        .cart-section, .inventory-section { flex: 1; display: flex; flex-direction: column; }
+        .sales-footer { 
+            background: white; 
+            padding: 15px 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 18px; 
+            font-weight: 600; 
+        }
+        .total-sum-text { color: #E74C3C; }
+        .btn-payment {
+            padding: 15px 30px; background: #27AE60; color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 18px; cursor: pointer; box-shadow: 0 4px 15px rgba(39, 174, 96, 0.4); transition: 0.3s;
+        }
+        .btn-payment:hover { background: #2ECC71; box-shadow: 0 6px 20px rgba(46, 204, 113, 0.6); transform: translateY(-1px); }
+
+        /* --- 3. MODALLAR --- */
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; 
+            align-items: center; z-index: 1000; opacity: 0; transition: opacity 0.3s; 
+        }
+        .modal-overlay.show { display: flex; opacity: 1; }
+        .modal-box { 
+            background: white; width: 450px; max-width: 90%; padding: 30px; 
+            border-radius: 10px; transform: translateY(-50px); 
+            transition: transform 0.3s, opacity 0.3s; position: relative; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-overlay.show .modal-box { transform: translateY(0); }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #555; font-weight: 500;}
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; background: white;}
+        .btn-save { width: 100%; padding: 12px; background: white; color: #27AE60; border: 1px solid #27AE60; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-save:hover { background: #27AE60; color: white; }
+        .close-btn { position: absolute; right: 15px; top: 15px; border: none; background: none; font-size: 18px; cursor: pointer; color: #999; }
+
+        /* Login/Register/Forgot uchun maxsus stil */
+        #loginModal .modal-box, #registerModal .modal-box, #forgotPasswordModal .modal-box { width: 350px; }
+        .password-container { position: relative; }
+        .password-toggle { 
+            position: absolute; right: 10px; top: 50%; 
+            transform: translateY(-50%); cursor: pointer;
+            color: #888; font-size: 18px; line-height: 1;
+        }
+        .login-footer {
+            display: flex; justify-content: space-between; margin-top: 15px; font-size: 13px;
+        }
+        .login-footer a { color: #3498DB; text-decoration: none; }
+        
+        /* Profil Rasmi va Menyu Stili */
+        .profile-area {
+            position: absolute; top: 15px; right: 20px; cursor: pointer; z-index: 99;
+        }
+        .profile-image {
+            width: 50px; height: 50px; border-radius: 50%; object-fit: cover;
+            border: 2px solid #27AE60; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .profile-menu {
+            position: absolute; top: 60px; right: 0; background: white;
+            border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            width: 200px; overflow: hidden; display: none; z-index: 100;
+        }
+        .profile-menu.show { display: block; }
+        .menu-item-profile {
+            padding: 10px 15px; cursor: pointer; color: #444; transition: 0.2s; font-size: 15px;
+        }
+        .menu-item-profile:hover { background-color: #F8F9FA; color: #27AE60; }
+        
+        /* Profilni tahrirlash uchun maxsus stil */
+        .profile-editor-image {
+            display: block; width: 100px; height: 100px; border-radius: 50%; 
+            object-fit: cover; margin: 0 auto 15px; border: 3px solid #ddd;
+        }
+        .btn-upload-profile { 
+            display: block; width: 100%; text-align: center; padding: 8px; 
+            border: 1px solid #3498DB; color: #3498DB; border-radius: 5px; cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        /* CHEK STILI (Print uchun mo'ljallangan) */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-print-area, #receipt-print-area * { visibility: visible; }
+            #receipt-print-area {
+                width: 300px; 
+                position: absolute;
+                left: 0;
+                top: 0;
+                padding: 10px;
+                font-family: 'Consolas', monospace; 
+                font-size: 12px;
+                color: black;
+            }
+        }
+        
+        /* SMS/OTP kodi kiritish uchun maxsus stil */
+        #fp-code-input {
+            font-size: 24px;
+            text-align: center;
+            letter-spacing: 15px;
+            width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="main-app" style="display: none; width: 100%; height: 100%;">
+
+        <div class="profile-area" id="profileArea" onclick="toggleProfileMenu()">
+            <img id="user-profile-img" class="profile-image" src="https://via.placeholder.com/150/27AE60/ffffff?text=U" alt="Profil rasmi">
+            
+            <div class="profile-menu" id="profileMenu">
+                <div class="menu-item-profile" onclick="openLoginModal(true)">🔄 Boshqa akk kiritish</div>
+                <div class="menu-item-profile" onclick="openEditProfileModal()">✍️ Profilni tahrirlash</div>
+                <div class="menu-item-profile" onclick="logout()">🚪 Chiqish</div>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="logo"><i>🛒</i> Korzinka</div>
+            
+            <div class="menu-wrapper">
+                <div class="menu-item" onclick="toggleMenu('submenu-data', this)">
+                    <div class="menu-left"><span>📄</span> Ma'lumotlar</div><span class="arrow-icon">▼</span>
+                </div>
+                <div class="submenu" id="submenu-data" style="max-height: 0px;">
+                    <div class="submenu-item active" id="menu-products" onclick="showPage('products')">📦 Tovarlar</div>
+                    <div class="submenu-item" id="menu-customers" onclick="showPage('customers')">👥 Xaridorlar</div>
+                    <div class="submenu-item" id="menu-users" onclick="showPage('users')" style="display: none;">👤 Foydalanuvchilar</div>
+                    <div class="submenu-item" id="menu-suppliers" onclick="showPage('suppliers')">🚛 Yuk beruvchilar</div>
+                </div>
+
+                <div class="menu-item"><div class="menu-left"><span>🔍</span> Hisobotlar</div></div>
+                <div class="menu-item" id="menu-sales" onclick="showPage('sales')"><div class="menu-left"><span>🛒</span> Savdo Oynasi</div></div>
+                <div class="menu-item"><div class="menu-left"><span>🏠</span> Ombor</div></div>
+            </div>
+        </div>
+
+        <div class="main-content">
+
+            <div id="page-products" class="page-section active-page">
+                <div class="toolbar">
+                    <div class="toolbar-left"> 
+                        <input type="text" placeholder="Tovarni qidirish..." oninput="searchProducts(this.value)" style="padding: 8px; border-radius: 20px; border: 1px solid #ddd; width: 250px;">
+                        <div class="btn-group">
+                            <button class="btn btn-add" onclick="openProductModal(false)"><span>+</span> Qo'shish</button>
+                            <button class="btn btn-edit" onclick="openProductModal(true)"><span>✎</span> O'zgartirish</button>
+                            <button class="btn btn-delete" onclick="deleteProduct()"><span>🗑</span> O'chirish</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="products-table">
+                        <thead><tr><th>ID</th><th>Nomi</th><th>Olish narxi</th><th>Sotish narxi</th><th>Qoldiq</th></tr></thead>
+                        <tbody id="products-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="page-customers" class="page-section">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <input type="text" placeholder="Xaridorni qidirish..." oninput="searchCustomers(this.value)" style="padding: 8px; border-radius: 20px; border: 1px solid #ddd; width: 250px;">
+                        <div class="btn-group">
+                            <button class="btn btn-add" onclick="openCustomerModal(false)"><span>+</span> Qo'shish</button>
+                            <button class="btn btn-edit" onclick="openCustomerModal(true)"><span>✎</span> O'zgartirish</button>
+                            <button class="btn btn-delete" onclick="deleteCustomer()"><span>🗑</span> O'chirish</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="customers-table">
+                        <thead><tr><th style="width: 50px;">ID</th><th>F.I.SH</th><th>Telefon</th><th>Manzil</th></tr></thead>
+                        <tbody id="customers-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="page-users" class="page-section">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <input type="text" placeholder="Foydalanuvchini qidirish..." oninput="searchUsers(this.value)" style="padding: 8px; border-radius: 20px; border: 1px solid #ddd; width: 250px;">
+                        <div class="btn-group">
+                            <button class="btn btn-add" onclick="openUserModal(false)"><span>+</span> Qo'shish</button>
+                            <button class="btn btn-edit" onclick="openUserModal(true)"><span>✎</span> O'zgartirish</button>
+                            <button class="btn btn-delete" onclick="deleteUser()"><span>🗑</span> O'chirish</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="users-table">
+                        <thead><tr><th style="width: 50px;">ID</th><th>Login</th><th>Huquqi</th></tr></thead>
+                        <tbody id="users-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="page-suppliers" class="page-section">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <input type="text" placeholder="Yuk beruvchini qidirish..." oninput="searchSuppliers(this.value)" style="padding: 8px; border-radius: 20px; border: 1px solid #ddd; width: 250px;">
+                        <div class="btn-group">
+                            <button class="btn btn-add" onclick="openSupplierModal(false)"><span>+</span> Qo'shish</button>
+                            <button class="btn btn-contact" onclick="contactSupplier()"><span>📞</span> Kontaktga chiqish</button>
+                            <button class="btn btn-edit" onclick="openSupplierModal(true)"><span>✎</span> O'zgartirish</button>
+                            <button class="btn btn-delete" onclick="deleteSupplier()"><span>🗑</span> O'chirish</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="suppliers-table">
+                        <thead><tr><th style="width: 50px;">ID</th><th>F.I.SH (Kompaniya)</th><th>Telefon</th><th>Manzil</th><th>Bank Hisobi</th></tr></thead>
+                        <tbody id="suppliers-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="page-sales" class="page-section">
+                <h2 style="text-align: center; color: #27AE60; margin-top: 0;">Savdo oynasi</h2>
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <input type="text" placeholder="Tovarni qidirish..." oninput="searchInventory(this.value)" style="padding: 8px; border-radius: 20px; border: 1px solid #ddd; width: 250px;">
+                        <div class="btn-group">
+                            <button class="btn btn-add btn-plus-minus" onclick="changeCartQuantity(1)">+</button>
+                            <button class="btn btn-delete btn-plus-minus" onclick="changeCartQuantity(-1)">-</button>
+                            <button class="btn btn-delete" onclick="deleteCartItem()"><span>🗑</span> O'chirish</button>
+                            <button class="btn btn-delete" onclick="clearCart()"><span>⊗</span> Bekor qilish</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sales-area">
+                    <div class="cart-section">
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Nomi</th><th>Narxi</th><th>Miqdori</th><th>Summa</th></tr></thead>
+                                <tbody id="cart-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="inventory-section">
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Nomi</th><th>Narxi</th><th>Qoldiq</th></tr></thead>
+                                <tbody id="inventory-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sales-footer">
+                    <button class="btn-payment" onclick="makePayment()">To'lov qilish</button>
+                    <div>Jami summa: <span class="total-sum-text" id="total-sum-value">0</span></div>
+                </div>
+            </div>
+            
+            <div id="receipt-print-area" style="display: none;"></div>
+
+        </div>
+    </div> <div class="modal-overlay show" id="loginModal" style="display: flex; opacity: 1; z-index: 2000;">
+        <div class="modal-box">
+            <h2 style="text-align:center; color:#27AE60; margin-bottom: 25px;">Tizimga kirish</h2>
+            
+            <div id="otp-info-box" style="padding: 10px; background: #FFF3CD; border: 1px solid #FFEBAA; border-radius: 5px; margin-bottom: 15px; font-size: 14px; text-align: center; display: none; color: #856404;">
+                <p style="margin: 0;">Parolni tiklash uchun **vaqtinchalik kod** berildi:</p>
+                <h3 id="generated-otp" style="margin: 5px 0 0; color: #E74C3C;"></h3>
+            </div>
+            
+            <div class="form-group"><label>Login</label><input type="text" id="login-input" onkeydown="if(event.key === 'Enter') document.getElementById('password-input').focus()"></div>
+            <div class="form-group">
+                <label>Parol</label>
+                <div class="password-container">
+                    <input type="password" id="password-input" onkeydown="if(event.key === 'Enter') checkLogin()">
+                    <span class="password-toggle" onclick="togglePasswordVisibility('password-input', this)">👁️</span>
+                </div>
+            </div>
+            <p id="login-error" style="color: #E74C3C; text-align: center; height: 1.2em;"></p>
+            <button class="btn-save" onclick="checkLogin()">Kirish</button>
+            <div class="login-footer">
+                <a href="#" onclick="openForgotPasswordModal()">Parolni unutdingizmi?</a>
+                <a href="#" onclick="openRegisterModal()">Yangi akkaunt ochish</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="registerModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('registerModal')">✖</button>
+            <h2 style="text-align:center; color:#27AE60;">Yangi Akkaunt</h2>
+            <div class="form-group"><label>Login</label><input type="text" id="reg-login"></div>
+            <div class="form-group">
+                <label>Parol</label>
+                <div class="password-container">
+                    <input type="password" id="reg-password">
+                    <span class="password-toggle" onclick="togglePasswordVisibility('reg-password', this)">👁️</span>
+                </div>
+            </div>
+            <div class="form-group"><label>Telefon Raqami</label><input type="tel" id="reg-phone" placeholder="+998XXYYYYZZZZ"></div>
+            <div class="form-group">
+                <label>Huquq (Role)</label>
+                <select id="reg-role"><option value="Boshliq">Boshliq</option><option value="Admin">Admin</option><option value="Kassir">Kassir</option></select>
+            </div>
+            <div class="form-group">
+                <label>Profil Rasmi</label>
+                <button class="btn-upload-profile" onclick="document.getElementById('reg-profile-file').click()">Rasm tanlash</button>
+                <span id="reg-file-name" style="font-size: 12px; color: #777;">Rasm tanlanmagan</span>
+            </div>
+            <p id="register-error" style="color: #E74C3C; text-align: center; height: 1.2em;"></p>
+            <button class="btn-save" onclick="registerUser()">Ro'yxatdan o'tish</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="forgotPasswordModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('forgotPasswordModal')">✖</button>
+            <h2 style="text-align:center; color:#E74C3C; margin-bottom: 20px;">Parolni tiklash</h2>
+            
+            <div id="fp-step-1">
+                <p style="text-align: center; color: #555;">Akkauntni tasdiqlash uchun loginni kiriting.</p>
+                <div class="form-group"><label>Login</label><input type="text" id="fp-login"></div>
+                <p id="fp-error" style="color: #E74C3C; text-align: center; height: 1.2em;"></p>
+                <button class="btn-save" style="background: #3498DB; color: white;" onclick="checkLoginForReset()">Davom etish</button>
+            </div>
+            
+            <div id="fp-step-2" style="display: none;">
+                <p style="text-align: center; color: #27AE60;">Oxirgi kirishda berilgan 4 xonali vaqtinchalik kodni kiriting.</p>
+                <div class="form-group">
+                    <label>Tasdiqlash KODI</label>
+                    <input type="number" id="fp-code-input" maxlength="4" placeholder="••••">
+                </div>
+                <p id="fp-error-2" style="color: #E74C3C; text-align: center; height: 1.2em;"></p>
+                <button class="btn-save" style="background: #2ECC71; color: white;" onclick="verifyResetCode()">Tasdiqlash</button>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" style="background: none; color: #3498DB; border: none; padding: 0;" onclick="alert('Iltimos, avval login qilganingizda berilgan 4 xonali kodni eslang.')">Yordam kerakmi?</button>
+                </div>
+            </div>
+            
+            <div id="fp-step-3" style="display: none;">
+                <p style="text-align: center; color: #27AE60;">Yangi parolni kiriting.</p>
+                <div class="form-group">
+                    <label>Yangi parol</label>
+                    <div class="password-container">
+                        <input type="password" id="fp-new-password">
+                        <span class="password-toggle" onclick="togglePasswordVisibility('fp-new-password', this)">👁️</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Parolni tasdiqlash</label>
+                    <div class="password-container">
+                        <input type="password" id="fp-confirm-password">
+                        <span class="password-toggle" onclick="togglePasswordVisibility('fp-confirm-password', this)">👁️</span>
+                    </div>
+                </div>
+                <p id="fp-error-3" style="color: #E74C3C; text-align: center; height: 1.2em;"></p>
+                <button class="btn-save" style="background: #27AE60; color: white;" onclick="resetPassword()">Parolni o'zgartirish</button>
+            </div>
+
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="editProfileModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('editProfileModal')">✖</button>
+            <h2 style="text-align:center; color:#27AE60;">Profilni tahrirlash</h2>
+            
+            <img id="edit-profile-img" class="profile-editor-image" src="https://via.placeholder.com/150/27AE60/ffffff?text=U" alt="Profil rasmi">
+            <button class="btn-upload-profile" onclick="document.getElementById('edit-profile-file').click()">👤 Profil Rasmini Tahrirlash</button>
+            
+            <div class="form-group"><label>Login (Ism)</label><input type="text" id="edit-login"></div>
+            <div class="form-group"><label>Telefon Raqami</label><input type="tel" id="edit-phone" placeholder="+998XXYYYYZZZZ"></div>
+
+            <button class="btn-save" onclick="saveProfileChanges()">💾 O'zgarishlarni saqlash</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="productModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('productModal')">✖</button>
+            <h2 id="p-modal-title" style="text-align:center; color:#27AE60;">Tovar</h2>
+            <div class="form-group"><label>Nomi</label><input type="text" id="p-name"></div>
+            <div class="form-group"><label>Olish narxi</label><input type="number" id="p-buy"></div>
+            <div class="form-group"><label>Sotish narxi</label><input type="number" id="p-sell"></div>
+            <div class="form-group"><label>Qoldiq (Shtuk)</label><input type="number" id="p-stock"></div>
+            <button class="btn-save" onclick="saveProduct()">💾 Saqlash</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="customerModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('customerModal')">✖</button>
+            <h2 id="c-modal-title" style="text-align:center; color:#27AE60;">Xaridor</h2>
+            <div class="form-group"><label>F.I.SH</label><input type="text" id="c-name"></div>
+            <div class="form-group"><label>Telefon</label><input type="text" id="c-phone"></div>
+            <div class="form-group"><label>Manzil</label><input type="text" id="c-address"></div>
+            <button class="btn-save" onclick="saveCustomer()">💾 Saqlash</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="userModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('userModal')">✖</button>
+            <h2 id="u-modal-title" style="text-align:center; color:#27AE60;">Foydalanuvchi</h2>
+            <div class="form-group"><label>Login</label><input type="text" id="u-login"></div>
+            <div class="form-group" id="u-password-group" style="display: none;"><label>Parol</label><input type="text" id="u-password"></div>
+            <div class="form-group">
+                <label>Huquqi</label>
+                <select id="u-role"><option value="Boshliq">Boshliq</option><option value="Admin">Admin</option><option value="Kassir">Kassir</option></select>
+            </div>
+            <button class="btn-save" onclick="saveUser()">💾 Saqlash</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="supplierModal">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeModal('supplierModal')">✖</button>
+            <h2 id="s-modal-title" style="text-align:center; color:#27AE60;">Yuk beruvchi</h2>
+            <div class="form-group"><label>F.I.SH / Kompaniya</label><input type="text" id="s-name"></div>
+            <div class="form-group"><label>Telefon</label><input type="text" id="s-phone"></div>
+            <div class="form-group"><label>Manzil</label><input type="text" id="s-address"></div>
+            <div class="form-group"><label>Bank Hisob Raqami</label><input type="text" id="s-bank" placeholder="1234567890"></div>
+            <button class="btn-save" onclick="saveSupplier()">💾 Saqlash</button>
+        </div>
+    </div>
+
+
+    <input type="file" id="reg-profile-file" accept="image/*" style="display: none;" onchange="updateFileNameDisplay('reg-profile-file', 'reg-file-name')">
+    <input type="file" id="edit-profile-file" accept="image/*" style="display: none;" onchange="handleEditProfileImage(event)">
+
+
+    <script>
+        // --- BOSH LANG'ICH MA'LUMOTLAR ---
+        // Barcha ma'lumotlarga qo'shimcha "userId" qo'shilganini hisobga oling. userId: 1 - 'Akramxon'ga tegishli.
+        const initialData = {
+            products: [
+                { id: 1, userId: 1, name: "Olmajonim", buy: 7000, sell: 9000, stock: 30 },
+                { id: 2, userId: 1, name: "Bananxon", buy: 18000, sell: 22000, stock: 20 },
+                { id: 3, userId: 1, name: "Nokjon", buy: 12000, sell: 16000, stock: 30 },
+                { id: 4, userId: 2, name: "Suv 1L", buy: 1000, sell: 2000, stock: 50 }, // Boshqa userga tegishli
+            ],
+            customers: [{ id: 101, userId: 1, name: "Azimov Sardor", phone: "+998901112233", address: "Toshkent" }],
+            users: [
+                // Akramxon loginiga qo'shimcha "currentOtp: null" qo'shildi
+                { id: 1, login: "Akramxon", password: "123", role: "Boshliq", image: null, phone: "+998901234567", currentOtp: null }, 
+                { id: 2, login: "kassir", password: "456", role: "Kassir", image: null, phone: "+998971234567", currentOtp: null }
+            ],
+            suppliers: [{ id: 201, userId: 1, name: "G'ofurov Shokir", phone: "+998994445566", address: "Samarqand", bankAccount: "4010186000000001001" }],
+        };
+
+        // --- GLOBAL O'ZGARUVCHILAR ---
+        let products = [];
+        let customers = [];
+        let users = [];
+        let suppliers = [];
+        let cart = [];
+        
+        let selectedProductId = null; 
+        let selectedCustomerId = null; 
+        let selectedUserId = null; 
+        let selectedSupplierId = null; 
+        let selectedCartItemId = null; 
+
+        let isEditMode = false;
+        let currentUser = null; 
+        let resetUser = null; 
+        
+        // ===============================================
+        // ========== LOCAL STORAGE VA INIT FUNKSIYALARI ==========
+        // ===============================================
+
+        function initData() {
+            try {
+                products = JSON.parse(localStorage.getItem('products')) || initialData.products;
+                customers = JSON.parse(localStorage.getItem('customers')) || initialData.customers;
+                // currentOtp maydoni bo'lmasa uni null qilish logikasi qo'shildi
+                let storedUsers = JSON.parse(localStorage.getItem('users')) || initialData.users;
+                users = storedUsers.map(u => ({...u, currentOtp: u.currentOtp || null})); 
+                suppliers = JSON.parse(localStorage.getItem('suppliers')) || initialData.suppliers;
+                saveData(); 
+            } catch (e) {
+                console.error("Ma'lumotlarni yuklashda xatolik:", e);
+                // Agar yuklash xato bo'lsa, initial data bilan boshlaymiz
+                products = initialData.products;
+                customers = initialData.customers;
+                users = initialData.users;
+                suppliers = initialData.suppliers;
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('products', JSON.stringify(products));
+                localStorage.setItem('customers', JSON.stringify(customers));
+                localStorage.setItem('users', JSON.stringify(users));
+                localStorage.setItem('suppliers', JSON.stringify(suppliers));
+            } catch (e) {
+                alert("Ma'lumotlarni saqlashda xatolik yuz berdi. Brauzer xotirasi to'la bo'lishi mumkin.");
+            }
+        }
+        
+        // ===============================================
+        // ========== UMUMIY INTERFEYS FUNKSIYALARI ==========
+        // ===============================================
+
+        function openModal(id) { 
+            const m = document.getElementById(id); 
+            m.style.display = 'flex'; 
+            setTimeout(() => m.classList.add('show'), 10); 
+        }
+        function closeModal(id) { 
+            const m = document.getElementById(id); 
+            m.classList.remove('show'); 
+            setTimeout(() => m.style.display = 'none', 300); 
+            if (id !== 'profileMenu') { document.getElementById('profileMenu').classList.remove('show'); }
+            
+            // Parolni tiklash modalini yopishda hamma qadamlarni 1-qadamga qaytarish
+            if (id === 'forgotPasswordModal') {
+                document.getElementById('fp-step-1').style.display = 'block';
+                document.getElementById('fp-step-2').style.display = 'none';
+                document.getElementById('fp-step-3').style.display = 'none';
+                document.getElementById('fp-login').value = '';
+                document.getElementById('fp-code-input').value = '';
+                document.getElementById('fp-new-password').value = '';
+                document.getElementById('fp-confirm-password').value = '';
+                document.getElementById('fp-error').innerText = '';
+                document.getElementById('fp-error-2').innerText = '';
+                document.getElementById('fp-error-3').innerText = '';
+                resetUser = null;
+            }
+        }
+        
+        function openLoginModal(isSwitching = false) {
+             if (!isSwitching) {
+                 // Kirish oynasini tozalash
+                document.getElementById('login-input').value = '';
+                document.getElementById('password-input').value = '';
+                document.getElementById('login-error').innerText = '';
+                document.getElementById('otp-info-box').style.display = 'none';
+             }
+             openModal('loginModal');
+        }
+
+        function toggleUserMenuVisibility() {
+            const userMenuEl = document.getElementById('menu-users');
+            if (!currentUser) {
+                userMenuEl.style.display = 'none';
+                return;
+            }
+            // Akramxon yoki Boshliq bo'lsa ko'rsatish
+            if (currentUser.login === "Akramxon" || currentUser.role === "Boshliq") {
+                userMenuEl.style.display = 'block';
+            } else {
+                userMenuEl.style.display = 'none';
+            }
+        }
+
+        function showPage(pageName) {
+            document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active-page'));
+            const currentPage = document.getElementById('page-' + pageName);
+            if (currentPage) currentPage.classList.add('active-page');
+            
+            document.querySelectorAll('.menu-item, .submenu-item').forEach(item => item.classList.remove('active'));
+            
+            const submenuData = document.getElementById('submenu-data');
+            const menuDataEl = document.querySelector('[onclick="toggleMenu(\'submenu-data\', this)"]');
+
+            if (['products', 'customers', 'users', 'suppliers'].includes(pageName)) {
+                const menuItem = document.getElementById('menu-' + pageName);
+                if (menuItem) menuItem.classList.add('active');
+                if (menuDataEl) menuDataEl.classList.add('open');
+                if (submenuData) submenuData.style.maxHeight = submenuData.scrollHeight + "px";
+            } else {
+                if (menuDataEl) menuDataEl.classList.remove('open');
+                if (submenuData) submenuData.style.maxHeight = null;
+                const menuItem = document.getElementById('menu-' + pageName);
+                if (menuItem) menuItem.classList.add('active');
+            }
+            
+            // Sahifani yuklash
+            if(pageName === 'sales') { renderCart(); renderInventory(); } 
+            else if (pageName === 'products') { renderProducts(); }
+            else if (pageName === 'customers') { renderCustomers(); }
+            else if (pageName === 'users') { renderUsers(); }
+            else if (pageName === 'suppliers') { renderSuppliers(); }
+        }
+
+        function toggleMenu(id, el) {
+            let sm = document.getElementById(id);
+            if(sm.style.maxHeight && sm.style.maxHeight !== '0px'){ sm.style.maxHeight = null; el.classList.remove('open'); }
+            else { sm.style.maxHeight = sm.scrollHeight + "px"; el.classList.add('open'); }
+        }
+        
+        function selectRow(row, actualId, type) {
+            document.querySelectorAll(`#page-${type}s table tbody tr`).forEach(r => r.classList.remove('selected-row'));
+            row.classList.add('selected-row');
+
+            if (type === 'product') selectedProductId = actualId;
+            else if (type === 'customer') selectedCustomerId = actualId;
+            else if (type === 'user') selectedUserId = actualId;
+            else if (type === 'supplier') selectedSupplierId = actualId;
+            else if (type === 'inventory') selectedProductId = actualId;
+            else if (type === 'cart') selectedCartItemId = actualId;
+        }
+
+        // ===============================================
+        // ========== AVTORIZATSIYA FUNKSIYALARI (To'liq kiritildi) ==========
+        // ===============================================
+        
+        function generateOtp() { return Math.floor(1000 + Math.random() * 9000).toString(); }
+        
+        function togglePasswordVisibility(inputId, iconElement) {
+            const input = document.getElementById(inputId);
+            if (input.type === "password") {
+                input.type = "text";
+                iconElement.innerText = '🔒';
+            } else {
+                input.type = "password";
+                iconElement.innerText = '👁️';
+            }
+        }
+        function loadUserProfileImage(imageUrl, login) {
+            const profileImg = document.getElementById('user-profile-img');
+            if (imageUrl && imageUrl.startsWith('data:image')) {
+                profileImg.src = imageUrl;
+            } else {
+                profileImg.src = `https://via.placeholder.com/150/27AE60/ffffff?text=${login.charAt(0).toUpperCase()}`;
+            }
+        }
+        function toggleProfileMenu() {
+            document.getElementById('profileMenu').classList.toggle('show');
+        }
+
+        function checkLogin() {
+            const login = document.getElementById('login-input').value.trim();
+            const password = document.getElementById('password-input').value;
+            const errorEl = document.getElementById('login-error');
+            const otpBox = document.getElementById('otp-info-box');
+            errorEl.innerText = '';
+            otpBox.style.display = 'none'; 
+
+            const foundUser = users.find(u => u.login === login);
+
+            if (!login || !password) {
+                errorEl.innerText = "Login va parolni to'liq kiriting.";
+                return;
+            }
+
+            if (!foundUser || foundUser.password !== password) {
+                errorEl.innerText = "Login yoki parol xato.";
+                return;
+            }
+            
+            // Yangi OTP yaratish va saqlash
+            const newOtp = generateOtp();
+            const userIndex = users.findIndex(u => u.id === foundUser.id);
+            if (userIndex !== -1) {
+                users[userIndex].currentOtp = newOtp;
+                currentUser = users[userIndex];
+                saveData();
+            }
+            
+            // Xabarni ko'rsatish
+            document.getElementById('generated-otp').innerText = newOtp;
+            otpBox.style.display = 'block'; 
+            
+            setTimeout(() => {
+                closeModal('loginModal');
+                loadUserProfileImage(currentUser.image, currentUser.login);
+                document.getElementById('main-app').style.display = 'flex';
+                toggleUserMenuVisibility();
+                showPage('products');
+            }, 1500); 
+        }
+
+        function logout() {
+            if (confirm("Tizimdan chiqishni xohlaysizmi?")) {
+                currentUser = null;
+                document.getElementById('main-app').style.display = 'none';
+                document.getElementById('user-profile-img').src = "https://via.placeholder.com/150/27AE60/ffffff?text=U"; 
+                document.getElementById('profileMenu').classList.remove('show');
+                openLoginModal();
+            }
+        }
+        
+        function openRegisterModal() {
+            closeModal('loginModal');
+            document.getElementById('reg-login').value = '';
+            document.getElementById('reg-password').value = '';
+            document.getElementById('reg-phone').value = '';
+            document.getElementById('reg-role').value = 'Kassir';
+            document.getElementById('reg-file-name').innerText = 'Rasm tanlanmagan';
+            document.getElementById('register-error').innerText = '';
+            openModal('registerModal');
+        }
+
+        function registerUser() {
+            const login = document.getElementById('reg-login').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const phone = document.getElementById('reg-phone').value.trim();
+            const role = document.getElementById('reg-role').value;
+            const fileInput = document.getElementById('reg-profile-file');
+            const errorEl = document.getElementById('register-error');
+
+            errorEl.innerText = '';
+            if (!login || !password || !phone) {
+                errorEl.innerText = "Login, Parol va Telefon majburiy.";
+                return;
+            }
+            if (users.some(u => u.login === login)) {
+                errorEl.innerText = "Bu login allaqachon band qilingan.";
+                return;
+            }
+
+            const newId = Date.now();
+            let imageUrl = null;
+            
+            // Agar rasm tanlansa, uni Base64 ga aylantirish
+            if (fileInput.files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imageUrl = e.target.result;
+                    users.push({ id: newId, login, password, role, image: imageUrl, phone, currentOtp: null });
+                    saveData();
+                    alert("Akkaunt muvaffaqiyatli ochildi! Endi kirishingiz mumkin.");
+                    closeModal('registerModal');
+                    openLoginModal();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                users.push({ id: newId, login, password, role, image: imageUrl, phone, currentOtp: null });
+                saveData();
+                alert("Akkaunt muvaffaqiyatli ochildi! Endi kirishingiz mumkin.");
+                closeModal('registerModal');
+                openLoginModal();
+            }
+        }
+        
+        function openForgotPasswordModal() {
+            closeModal('loginModal');
+            document.getElementById('fp-step-1').style.display = 'block';
+            document.getElementById('fp-step-2').style.display = 'none';
+            document.getElementById('fp-step-3').style.display = 'none';
+            document.getElementById('fp-login').value = '';
+            document.getElementById('fp-code-input').value = '';
+            document.getElementById('fp-new-password').value = '';
+            document.getElementById('fp-confirm-password').value = '';
+            document.getElementById('fp-error').innerText = '';
+            document.getElementById('fp-error-2').innerText = '';
+            document.getElementById('fp-error-3').innerText = '';
+            resetUser = null;
+            openModal('forgotPasswordModal');
+        }
+        
+        function checkLoginForReset() {
+            const login = document.getElementById('fp-login').value.trim();
+            const errorEl = document.getElementById('fp-error');
+            errorEl.innerText = '';
+
+            const foundUser = users.find(u => u.login === login);
+            if (!foundUser) {
+                errorEl.innerText = "Bunday login topilmadi.";
+                return;
+            }
+            if (!foundUser.currentOtp) {
+                 errorEl.innerText = "Bu akkaunt uchun vaqtinchalik kod mavjud emas. Avval kamida bir marta kirish (login) qilishingiz kerak.";
+                 return;
+            }
+            
+            resetUser = foundUser;
+            document.getElementById('fp-step-1').style.display = 'none';
+            document.getElementById('fp-step-2').style.display = 'block';
+            document.getElementById('fp-error-2').innerText = `Iltimos, "${foundUser.login}" uchun berilgan ${foundUser.currentOtp.length} xonali kodni kiriting.`;
+        }
+
+        function verifyResetCode() {
+            const code = document.getElementById('fp-code-input').value.trim();
+            const errorEl = document.getElementById('fp-error-2');
+            errorEl.innerText = '';
+
+            if (code.length !== 4) {
+                errorEl.innerText = "Kod 4 xonali bo'lishi kerak.";
+                return;
+            }
+            if (!resetUser || resetUser.currentOtp !== code) {
+                errorEl.innerText = "Kod xato kiritildi. Qaytadan urinib ko'ring.";
+                return;
+            }
+
+            document.getElementById('fp-step-2').style.display = 'none';
+            document.getElementById('fp-step-3').style.display = 'block';
+        }
+
+        function resetPassword() {
+            const newPassword = document.getElementById('fp-new-password').value;
+            const confirmPassword = document.getElementById('fp-confirm-password').value;
+            const errorEl = document.getElementById('fp-error-3');
+            errorEl.innerText = '';
+
+            if (newPassword.length < 3) {
+                errorEl.innerText = "Parol kamida 3 belgi bo'lishi kerak.";
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                errorEl.innerText = "Parollar mos kelmadi.";
+                return;
+            }
+            if (!resetUser) {
+                 errorEl.innerText = "Tizim xatosi. Qayta urinib ko'ring.";
+                 return;
+            }
+
+            const userIndex = users.findIndex(u => u.id === resetUser.id);
+            if (userIndex !== -1) {
+                users[userIndex].password = newPassword;
+                users[userIndex].currentOtp = null; // Parol tiklandi, OTPni o'chirish
+                saveData();
+                alert("Parol muvaffaqiyatli o'zgartirildi! Endi yangi parol bilan kirishingiz mumkin.");
+                closeModal('forgotPasswordModal');
+                openLoginModal();
+            } else {
+                 errorEl.innerText = "Foydalanuvchi topilmadi. Qayta urinib ko'ring.";
+            }
+        }
+        
+        function updateFileNameDisplay(inputId, nameId) {
+            const input = document.getElementById(inputId);
+            const nameEl = document.getElementById(nameId);
+            if (input.files.length > 0) {
+                nameEl.innerText = input.files[0].name;
+            } else {
+                nameEl.innerText = 'Rasm tanlanmagan';
+            }
+        }
+
+        // ===============================================
+        // ========== PROFILNI TAHRIRLASH FUNKSIYALARI ==========
+        // ===============================================
+
+        function openEditProfileModal() {
+            closeModal('profileMenu'); 
+            if (!currentUser) return;
+            
+            document.getElementById('edit-login').value = currentUser.login;
+            document.getElementById('edit-phone').value = currentUser.phone || '';
+            loadUserProfileImage(currentUser.image, currentUser.login, 'edit-profile-img');
+
+            openModal('editProfileModal');
+        }
+
+        function handleEditProfileImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Image = e.target.result;
+                document.getElementById('edit-profile-img').src = base64Image;
+                // Vaqtinchalik saqlash
+                document.getElementById('edit-profile-img').setAttribute('data-new-image', base64Image); 
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveProfileChanges() {
+            const newLogin = document.getElementById('edit-login').value.trim();
+            const newPhone = document.getElementById('edit-phone').value.trim();
+            const newImage = document.getElementById('edit-profile-img').getAttribute('data-new-image');
+
+            if (!newLogin || !newPhone) {
+                return alert("Login va Telefon raqami majburiy.");
+            }
+            
+            // Login boshqa userda mavjudligini tekshirish (o'zini hisobga olmagan holda)
+            if (users.some(u => u.login === newLogin && u.id !== currentUser.id)) {
+                return alert("Bu login allaqachon boshqa foydalanuvchi tomonidan band qilingan.");
+            }
+
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex].login = newLogin;
+                users[userIndex].phone = newPhone;
+                if (newImage) {
+                    users[userIndex].image = newImage;
+                }
+                
+                currentUser = users[userIndex]; 
+                saveData();
+                
+                // Interfeyisni yangilash
+                loadUserProfileImage(currentUser.image, currentUser.login);
+                alert("Profil ma'lumotlari muvaffaqiyatli saqlandi!");
+                closeModal('editProfileModal');
+            } else {
+                alert("Xatolik: Joriy foydalanuvchi ma'lumotlari topilmadi.");
+            }
+        }
+
+
+        // ===============================================
+        // ========== MA'LUMOTLARNI FILTRLASH FUNKSIYASI ==========
+        // ===============================================
+
+        // Joriy foydalanuvchiga tegishli ma'lumotlarni filtrlaydi
+        function getFilteredData(dataArray) {
+            if (!currentUser) return [];
+            return dataArray.filter(item => item.userId === currentUser.id);
+        }
+
+        // ===============================================
+        // ========== TOVARLAR CRUD FUNKSIYALARI ==========
+        // ===============================================
+
+        function searchProducts(query) { renderProducts(query); }
+        function renderProducts(filterQuery = '') { 
+            selectedProductId = null;
+            const tbody = document.getElementById('products-body');
+            tbody.innerHTML = '';
+            
+            const userProducts = getFilteredData(products); 
+            
+            const filtered = userProducts.filter(p => p.name.toLowerCase().includes(filterQuery.toLowerCase()));
+            
+            filtered.forEach((p, index) => {
+                const row = tbody.insertRow();
+                row.onclick = () => selectRow(row, p.id, 'product');
+                row.innerHTML = `<td>${index + 1}</td><td>${p.name}</td><td>${p.buy.toLocaleString()} so'm</td><td>${p.sell.toLocaleString()} so'm</td><td>${p.stock}</td>`;
+            });
+            if (document.getElementById('page-sales').classList.contains('active-page')) renderInventory();
+        }
+
+        function openProductModal(edit) {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            if (edit && selectedProductId === null) return alert("O'zgartirish uchun avval tovarni tanlang.");
+            isEditMode = edit;
+            document.getElementById('p-modal-title').innerText = edit ? "Tovarni o'zgartirish" : "Yangi tovar qo'shish";
+            
+            if (edit) {
+                const product = products.find(p => p.id === selectedProductId && p.userId === currentUser.id);
+                if (!product) return alert("Tovar topilmadi yoki sizga tegishli emas.");
+                document.getElementById('p-name').value = product.name;
+                document.getElementById('p-buy').value = product.buy;
+                document.getElementById('p-sell').value = product.sell;
+                document.getElementById('p-stock').value = product.stock;
+            } else {
+                document.getElementById('p-name').value = '';
+                document.getElementById('p-buy').value = '';
+                document.getElementById('p-sell').value = '';
+                document.getElementById('p-stock').value = '';
+            }
+            openModal('productModal');
+        }
+
+        function saveProduct() {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            const name = document.getElementById('p-name').value.trim();
+            const buy = parseInt(document.getElementById('p-buy').value);
+            const sell = parseInt(document.getElementById('p-sell').value);
+            const stock = parseInt(document.getElementById('p-stock').value);
+
+            if (!name || isNaN(buy) || isNaN(sell) || isNaN(stock) || buy <= 0 || sell <= 0 || stock < 0) {
+                return alert("Iltimos, barcha maydonlarni to'g'ri to'ldiring.");
+            }
+
+            if (isEditMode) {
+                const index = products.findIndex(p => p.id === selectedProductId && p.userId === currentUser.id);
+                if (index !== -1) {
+                    products[index] = { id: selectedProductId, userId: currentUser.id, name, buy, sell, stock };
+                    alert("Tovar muvaffaqiyatli o'zgartirildi!");
+                }
+            } else {
+                const newId = Date.now(); 
+                products.push({ id: newId, userId: currentUser.id, name, buy, sell, stock });
+                alert("Yangi tovar muvaffaqiyatli qo'shildi!");
+            }
+
+            saveData();
+            renderProducts();
+            closeModal('productModal');
+        }
+
+        function deleteProduct() {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            if (selectedProductId === null) return alert("O'chirish uchun avval tovarni tanlang.");
+            
+            const initialLength = products.length;
+            products = products.filter(p => p.id !== selectedProductId || p.userId !== currentUser.id); 
+            
+            if (products.length < initialLength) {
+                saveData();
+                renderProducts();
+                selectedProductId = null;
+                alert("Tovar o'chirildi.");
+            } else {
+                alert("Tovar topilmadi yoki sizga tegishli emas.");
+            }
+        }
+        
+        // ===============================================
+        // ========== XARIDORLAR CRUD FUNKSIYALARI ==========
+        // ===============================================
+
+        function searchCustomers(query) { renderCustomers(query); }
+        function renderCustomers(filterQuery = '') { 
+            selectedCustomerId = null;
+            const tbody = document.getElementById('customers-body');
+            tbody.innerHTML = '';
+            
+            const userCustomers = getFilteredData(customers);
+            const filtered = userCustomers.filter(c => c.name.toLowerCase().includes(filterQuery.toLowerCase()) || c.phone.includes(filterQuery));
+            
+            filtered.forEach((c, index) => {
+                const row = tbody.insertRow();
+                row.onclick = () => selectRow(row, c.id, 'customer');
+                row.innerHTML = `<td>${index + 1}</td><td>${c.name}</td><td>${c.phone}</td><td>${c.address}</td>`;
+            });
+        }
+        function openCustomerModal(edit) {
+             if (!currentUser) return alert("Avval tizimga kiring.");
+             if (edit && selectedCustomerId === null) return alert("O'zgartirish uchun avval xaridorni tanlang.");
+            isEditMode = edit;
+            document.getElementById('c-modal-title').innerText = edit ? "Xaridorni o'zgartirish" : "Yangi xaridor qo'shish";
+            
+            if (edit) {
+                const customer = customers.find(c => c.id === selectedCustomerId && c.userId === currentUser.id);
+                if (!customer) return alert("Xaridor topilmadi yoki sizga tegishli emas.");
+                document.getElementById('c-name').value = customer.name;
+                document.getElementById('c-phone').value = customer.phone;
+                document.getElementById('c-address').value = customer.address;
+            } else {
+                document.getElementById('c-name').value = '';
+                document.getElementById('c-phone').value = '';
+                document.getElementById('c-address').value = '';
+            }
+            openModal('customerModal');
+        }
+        function saveCustomer() {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            const name = document.getElementById('c-name').value.trim();
+            const phone = document.getElementById('c-phone').value.trim();
+            const address = document.getElementById('c-address').value.trim();
+
+            if (!name || !phone) {
+                return alert("F.I.SH va Telefon raqami majburiy.");
+            }
+             if (isEditMode) {
+                const index = customers.findIndex(c => c.id === selectedCustomerId && c.userId === currentUser.id);
+                if (index !== -1) {
+                    customers[index] = { id: selectedCustomerId, userId: currentUser.id, name, phone, address };
+                    alert("Xaridor muvaffaqiyatli o'zgartirildi!");
+                }
+            } else {
+                const newId = Date.now();
+                customers.push({ id: newId, userId: currentUser.id, name, phone, address });
+                alert("Yangi xaridor muvaffaqiyatli qo'shildi!");
+            }
+            saveData();
+            renderCustomers();
+            closeModal('customerModal');
+        }
+        function deleteCustomer() {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            if (selectedCustomerId === null) return alert("O'chirish uchun avval xaridorni tanlang.");
+            
+            const initialLength = customers.length;
+            customers = customers.filter(c => c.id !== selectedCustomerId || c.userId !== currentUser.id);
+            
+            if (customers.length < initialLength) {
+                saveData();
+                renderCustomers();
+                selectedCustomerId = null;
+                alert("Xaridor o'chirildi.");
+            } else {
+                 alert("Xaridor topilmadi yoki sizga tegishli emas.");
+            }
+        }
+        
+        // ===============================================
+        // ========== FOYDALANUVCHILAR CRUD FUNKSIYALARI ==========
+        // ===============================================
+
+        function searchUsers(query) { renderUsers(query); }
+        function renderUsers(filterQuery = '') { 
+            if (!currentUser || (currentUser.login !== "Akramxon" && currentUser.role !== "Boshliq")) {
+                document.getElementById('page-users').innerHTML = "<h2 style='color: red;'>Sizda bu sahifani ko'rish huquqi yo'q.</h2>";
+                return;
+            }
+            
+            selectedUserId = null;
+            const tbody = document.getElementById('users-body');
+            tbody.innerHTML = '';
+            
+            const filtered = users.filter(u => u.login.toLowerCase().includes(filterQuery.toLowerCase()) || u.role.toLowerCase().includes(filterQuery.toLowerCase()));
+            
+            filtered.forEach((u, index) => {
+                const row = tbody.insertRow();
+                row.onclick = () => selectRow(row, u.id, 'user');
+                row.innerHTML = `<td>${index + 1}</td><td>${u.login}</td><td>${u.role}</td>`;
+            });
+        }
+
+        function openUserModal(edit) {
+             if (!currentUser || (currentUser.login !== "Akramxon" && currentUser.role !== "Boshliq")) return alert("Sizda bu amalni bajarish huquqi yo'q.");
+
+             if (edit && selectedUserId === null) return alert("O'zgartirish uchun avval foydalanuvchini tanlang.");
+            isEditMode = edit;
+            document.getElementById('u-modal-title').innerText = edit ? "Foydalanuvchini o'zgartirish" : "Yangi foydalanuvchi qo'shish";
+            
+            // Parol maydonini faqat Akramxon uchun ko'rsatish
+            const passwordGroup = document.getElementById('u-password-group');
+            if (currentUser.login === "Akramxon") {
+                passwordGroup.style.display = 'block';
+            } else {
+                passwordGroup.style.display = 'none';
+            }
+            
+            if (edit) {
+                const user = users.find(u => u.id === selectedUserId);
+                if (!user) return;
+                document.getElementById('u-login').value = user.login;
+                document.getElementById('u-password').value = user.password;
+                document.getElementById('u-role').value = user.role;
+            } else {
+                document.getElementById('u-login').value = '';
+                document.getElementById('u-password').value = '';
+                document.getElementById('u-role').selectedIndex = 0;
+            }
+            openModal('userModal');
+        }
+
+        function saveUser() {
+            if (!currentUser || (currentUser.login !== "Akramxon" && currentUser.role !== "Boshliq")) return alert("Sizda bu amalni bajarish huquqi yo'q.");
+
+            const login = document.getElementById('u-login').value.trim();
+            let password = document.getElementById('u-password').value;
+            const role = document.getElementById('u-role').value;
+            const passwordGroup = document.getElementById('u-password-group');
+
+            if (!login) {
+                return alert("Login majburiy.");
+            }
+            
+            if (isEditMode) {
+                const index = users.findIndex(u => u.id === selectedUserId);
+                if (index !== -1) {
+                    if (login !== users[index].login && users.some(u => u.login === login)) {
+                         return alert("Bu login band.");
+                    }
+                    
+                    // Agar parol maydoni ko'rinmasa (Akramxon emas) yoki bo'sh bo'lsa, eski parolni saqlab qolish
+                    if (passwordGroup.style.display === 'none' || password === '') {
+                        password = users[index].password; 
+                    } else if (password.length < 3) {
+                         return alert("Parol kamida 3 belgi bo'lishi kerak.");
+                    }
+                    
+                    users[index].login = login;
+                    users[index].password = password;
+                    users[index].role = role;
+                    alert("Foydalanuvchi muvaffaqiyatli o'zgartirildi!");
+                }
+            } else {
+                if (!password || password.length < 3) return alert("Yangi foydalanuvchi uchun parol kamida 3 belgi bo'lishi kerak.");
+                if (users.some(u => u.login === login)) return alert("Bu login band.");
+                const newId = Date.now(); 
+                users.push({ id: newId, login, password, role, image: null, phone: '', currentOtp: null });
+                alert("Yangi foydalanuvchi muvaffaqiyatli qo'shildi!");
+            }
+            saveData();
+            renderUsers();
+            closeModal('userModal');
+        }
+
+        function deleteUser() {
+            if (!currentUser || (currentUser.login !== "Akramxon" && currentUser.role !== "Boshliq")) return alert("Sizda bu amalni bajarish huquqi yo'q.");
+            if (selectedUserId === null) return alert("O'chirish uchun avval foydalanuvchini tanlang.");
+            if (selectedUserId === currentUser.id) return alert("O'zingizni o'chira olmaysiz!");
+            if (confirm("Haqiqatan ham tanlangan foydalanuvchini o'chirmoqchimisiz?")) {
+                
+                const deletedUserId = selectedUserId;
+                // O'chirilgan foydalanuvchining barcha ma'lumotlarini ham o'chirish
+                products = products.filter(p => p.userId !== deletedUserId);
+                customers = customers.filter(c => c.userId !== deletedUserId);
+                suppliers = suppliers.filter(s => s.userId !== deletedUserId);
+                users = users.filter(u => u.id !== deletedUserId);
+                
+                saveData();
+                renderUsers();
+                selectedUserId = null;
+                alert("Foydalanuvchi va uning barcha ma'lumotlari o'chirildi.");
+            }
+        }
+
+        // ===============================================
+        // ========== YUK BERUVCHILAR CRUD FUNKSIYALARI ==========
+        // ===============================================
+        
+        function searchSuppliers(query) { renderSuppliers(query); }
+        function renderSuppliers(filterQuery = '') { 
+            selectedSupplierId = null;
+            const tbody = document.getElementById('suppliers-body');
+            tbody.innerHTML = '';
+            
+            const userSuppliers = getFilteredData(suppliers);
+            const filtered = userSuppliers.filter(s => s.name.toLowerCase().includes(filterQuery.toLowerCase()) || s.phone.includes(filterQuery));
+            
+            filtered.forEach((s, index) => {
+                const row = tbody.insertRow();
+                row.onclick = () => selectRow(row, s.id, 'supplier');
+                row.innerHTML = `<td>${index + 1}</td><td>${s.name}</td><td>${s.phone}</td><td>${s.address}</td><td>${s.bankAccount}</td>`;
+            });
+        }
+        function openSupplierModal(edit) {
+             if (!currentUser) return alert("Avval tizimga kiring.");
+             if (edit && selectedSupplierId === null) return alert("O'zgartirish uchun avval yuk beruvchini tanlang.");
+            isEditMode = edit;
+            document.getElementById('s-modal-title').innerText = edit ? "Yuk beruvchini o'zgartirish" : "Yangi yuk beruvchi qo'shish";
+            
+            if (edit) {
+                const supplier = suppliers.find(s => s.id === selectedSupplierId && s.userId === currentUser.id);
+                if (!supplier) return alert("Yuk beruvchi topilmadi yoki sizga tegishli emas.");
+                document.getElementById('s-name').value = supplier.name;
+                document.getElementById('s-phone').value = supplier.phone;
+                document.getElementById('s-address').value = supplier.address;
+                document.getElementById('s-bank').value = supplier.bankAccount;
+            } else {
+                document.getElementById('s-name').value = '';
+                document.getElementById('s-phone').value = '';
+                document.getElementById('s-address').value = '';
+                document.getElementById('s-bank').value = '';
+            }
+            openModal('supplierModal');
+        }
+        function saveSupplier() {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            const name = document.getElementById('s-name').value.trim();
+            const phone = document.getElementById('s-phone').value.trim();
+            const address = document.getElementById('s-address').value.trim();
+            const bankAccount = document.getElementById('s-bank').value.trim();
+
+            if (!name || !phone || !bankAccount) {
+                return alert("F.I.SH/Kompaniya, Telefon va Bank Hisobi majburiy.");
+            }
+             if (isEditMode) {
+                const index = suppliers.findIndex(s => s.id === selectedSupplierId && s.userId === currentUser.id);
+                if (index !== -1) {
+                    suppliers[index] = { id: selectedSupplierId, userId: currentUser.id, name, phone, address, bankAccount };
+                    alert("Yuk beruvchi muvaffaqiyatli o'zgartirildi!");
+                }
+            } else {
+                const newId = Date.now();
+                suppliers.push({ id: newId, userId: currentUser.id, name, phone, address, bankAccount });
+                alert("Yangi yuk beruvchi muvaffaqiyatli qo'shildi!");
+            }
+            saveData();
+            renderSuppliers();
+            closeModal('supplierModal');
+        }
+        function deleteSupplier() {
+            if (!currentUser) return alert("Avval tizimga kiring.");
+            if (selectedSupplierId === null) return alert("O'chirish uchun avval yuk beruvchini tanlang.");
+            
+            const initialLength = suppliers.length;
+            suppliers = suppliers.filter(s => s.id !== selectedSupplierId || s.userId !== currentUser.id);
+            
+            if (suppliers.length < initialLength) {
+                saveData();
+                renderSuppliers();
+                selectedSupplierId = null;
+                alert("Yuk beruvchi o'chirildi.");
+            } else {
+                 alert("Yuk beruvchi topilmadi yoki sizga tegishli emas.");
+            }
+        }
+
+        // ===============================================
+        // ========== SAVDO OYNASI FUNKSIYALARI ==========
+        // ===============================================
+
+        function searchInventory(query) { renderInventory(query); }
+        function renderInventory(filterQuery = '') {
+            selectedProductId = null;
+            const tbody = document.getElementById('inventory-body');
+            tbody.innerHTML = '';
+            
+            const userProducts = getFilteredData(products); // Faqat o'z tovarlarini ko'radi
+            const filtered = userProducts.filter(p => p.name.toLowerCase().includes(filterQuery.toLowerCase()) && p.stock > 0);
+            
+            filtered.forEach(p => {
+                const row = tbody.insertRow();
+                row.onclick = () => selectRow(row, p.id, 'inventory');
+                row.ondblclick = () => addToCart(p.id);
+                row.innerHTML = `<td>${p.name}</td><td>${p.sell.toLocaleString()} so'm</td><td>${p.stock}</td>`;
+            });
+        }
+        
+        function calculateTotal() {
+            return cart.reduce((total, item) => total + (item.sell * item.quantity), 0);
+        }
+
+        function renderCart() {
+            selectedCartItemId = null;
+            const tbody = document.getElementById('cart-body');
+            tbody.innerHTML = '';
+            
+            if (cart.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#777;">Savat bo\'sh</td></tr>';
+            } else {
+                cart.forEach(item => {
+                    const row = tbody.insertRow();
+                    row.onclick = () => selectRow(row, item.id, 'cart');
+                    row.innerHTML = `<td>${item.name}</td><td>${item.sell.toLocaleString()}</td><td>${item.quantity}</td><td>${(item.sell * item.quantity).toLocaleString()} so'm</td>`;
+                });
+            }
+            
+            document.getElementById('total-sum-value').innerText = calculateTotal().toLocaleString() + ' so\'m';
+        }
+
+        function changeCartQuantity(amount) {
+            if (selectedCartItemId === null) return alert("Avval savatdan mahsulot tanlang.");
+            
+            const cartItem = cart.find(item => item.id === selectedCartItemId);
+            if (!cartItem) return;
+
+            const product = products.find(p => p.id === selectedCartItemId && p.userId === currentUser.id);
+            if (!product) return alert("Xatolik: Tovar topilmadi.");
+
+            const newQuantity = cartItem.quantity + amount;
+
+            if (newQuantity <= 0) {
+                // Miqdor 0 bo'lsa o'chirish
+                deleteCartItem();
+            } else if (newQuantity > product.stock) {
+                alert(`Omborda ${product.stock} dona bor, ko'pi bilan shuncha qo'shishingiz mumkin.`);
+            } else {
+                cartItem.quantity = newQuantity;
+                renderCart();
+            }
+        }
+        
+        function deleteCartItem() {
+            if (selectedCartItemId === null) return alert("O'chirish uchun avval savatdan mahsulot tanlang.");
+            
+            const initialLength = cart.length;
+            cart = cart.filter(item => item.id !== selectedCartItemId);
+            
+            if (cart.length < initialLength) {
+                renderCart();
+                renderInventory();
+                selectedCartItemId = null;
+            }
+        }
+        
+        function clearCart() {
+            if (cart.length === 0 || !confirm("Savatni butunlay tozalashni xohlaysizmi?")) return;
+            cart = [];
+            renderCart();
+            renderInventory();
+            alert("Savat tozalandi.");
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId && p.userId === currentUser.id);
+            if (!product || product.stock <= 0) return alert("Omborda yetarli tovar yo'q yoki bu tovar sizga tegishli emas.");
+
+            const cartItem = cart.find(item => item.id === productId);
+
+            if (cartItem) {
+                if (cartItem.quantity < product.stock) {
+                    cartItem.quantity += 1;
+                } else {
+                    return alert("Maksimal qoldiq miqdori yetarli emas.");
+                }
+            } else {
+                cart.push({ id: product.id, name: product.name, sell: product.sell, quantity: 1, stock: product.stock });
+            }
+            renderCart();
+            renderInventory(); 
+        }
+
+        function makePayment() {
+            if (cart.length === 0) return alert("Savat bo'sh. Iltimos, tovar qo'shing.");
+
+            const total = calculateTotal();
+            if (!confirm(`Jami summa: ${total.toLocaleString()} so'm. To'lovni amalga oshirishga aminmisiz?`)) return;
+
+            // 1. Ombordagi qoldiqni yangilash
+            cart.forEach(cartItem => {
+                const productIndex = products.findIndex(p => p.id === cartItem.id && p.userId === currentUser.id);
+                if (productIndex !== -1) {
+                    products[productIndex].stock -= cartItem.quantity;
+                }
+            });
+
+            // 2. Chekni chiqarish
+            generateReceipt(total);
+
+            // 3. Ma'lumotlarni saqlash va savatni tozalash
+            saveData();
+            cart = [];
+            
+            alert(`To'lov muvaffaqiyatli amalga oshirildi! ${total.toLocaleString()} so'm.`);
+            renderCart();
+            renderProducts(); 
+        }
+
+        function generateReceipt(total) {
+            let receiptContent = `
+                <div style="text-align:center;">
+                    *** KORZINKA DO'KONI ***
+                    <hr style="border-top: 1px dashed black;">
+                    Kassa: #${currentUser.id} - ${currentUser.login}
+                    Sana: ${new Date().toLocaleString()}
+                    <hr style="border-top: 1px dashed black;">
+                    
+                    <table style="width:100%; font-size: 11px; margin-bottom: 5px; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;">Tovar</th>
+                                <th style="text-align:right;">Narx * Miq</th>
+                                <th style="text-align:right;">SUMMA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            cart.forEach(item => {
+                receiptContent += `
+                    <tr>
+                        <td style="text-align:left; padding: 2px 0;">${item.name}</td>
+                        <td style="text-align:right; padding: 2px 0;">${item.sell.toLocaleString()} * ${item.quantity}</td>
+                        <td style="text-align:right; padding: 2px 0;">${(item.sell * item.quantity).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+            
+            receiptContent += `
+                        </tbody>
+                    </table>
+                    <hr style="border-top: 1px dashed black;">
+                    <div style="text-align:right; font-size: 14px; font-weight: bold;">
+                        Jami: ${total.toLocaleString()} so'm
+                    </div>
+                    <hr style="border-top: 1px dashed black;">
+                    <p>Sotib olganingiz uchun rahmat!</p>
+                </div>
+            `;
+
+            const printArea = document.getElementById('receipt-print-area');
+            printArea.innerHTML = receiptContent;
+
+            // Chekni chiqarish (Brauzerning print funksiyasi orqali)
+            window.print();
+        }
+
+        function contactSupplier() {
+            if (selectedSupplierId === null) return alert("Aloqaga chiqish uchun avval yuk beruvchini tanlang.");
+            
+            const supplier = suppliers.find(s => s.id === selectedSupplierId && s.userId === currentUser.id);
+            if (supplier) {
+                alert(`Yuk beruvchi: ${supplier.name}\nTelefon: ${supplier.phone}\n\nQo'ng'iroq qilish uchun raqamni nusxalang.`);
+                // Agar haqiqiy telefon ishlatilsa window.open(`tel:${supplier.phone}`); ishlatiladi.
+            } else {
+                alert("Yuk beruvchi topilmadi.");
+            }
+        }
+
+
+        // Boshlash
+        initData();
+        // Birinchi marta kirish modalini ko'rsatish
+        openLoginModal(); 
+    </script>
+</body>
+</html>
